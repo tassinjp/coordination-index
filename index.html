@@ -3654,7 +3654,7 @@
     function parseChannel(line) {
       const id = line.match(/(?:^|[^\w-])(UC[\w-]{22})(?![\w-])/);
       if (id) return { id: id[1] };
-      const handle = line.match(/@([\p{L}\p{N}._·-]+)/u) || line.match(/^([\p{L}\p{N}._·-]+)$/u);
+      const handle = line.match(/(?:^|[\s\/(])@([\p{L}\p{N}._·-]+)/u) || line.match(/^([\p{L}\p{N}._·-]+)$/u);
       return handle ? { handle: '@' + handle[1] } : null;
     }
 
@@ -3752,7 +3752,8 @@
 
     async function findMe(job) {
       const ref = parseChannel(scan.setup.me);
-      const id = ref && await findChannel(ref, job);
+      if (!ref) throw new ScanError(`"${scan.setup.me}" isn't a YouTube handle. Enter only the part that starts with @. In the YouTube app it's under your channel's Edit screen, next to Handle.`, true);
+      const id = await findChannel(ref, job);
       if (!id) throw new ScanError(`YouTube has no channel called "${scan.setup.me}". Check your handle.`, true);
       return id;
     }
@@ -3772,7 +3773,7 @@
         try {
           r = await ytGet('subscriptions', { part: 'snippet', channelId: me, maxResults: 50, order: 'alphabetical', pageToken }, job);
         } catch (e) {
-          if (e.status === 403) throw new ScanError('Your subscriptions are private, so YouTube won\'t list them. Import subscriptions.csv under Setup, or turn off "Keep all my subscriptions private" in YouTube\'s privacy settings.', true);
+          if (e.status === 403) throw new ScanError('Your subscriptions are private, so YouTube won\'t list them. Import subscriptions.csv under Setup, or turn off "Keep all my subscriptions private" on your channel\'s Edit screen in the YouTube app.', true);
           throw e;
         }
         (r.items || []).forEach(i => ids.push(i.snippet.resourceId.channelId));
